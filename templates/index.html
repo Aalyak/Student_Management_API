@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Student Management API</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; background: #f0f4f8; padding: 20px; }
+        .container { max-width: 800px; margin: 0 auto; }
+        h1 { color: #1A5276; margin-bottom: 20px; }
+        .card { background: white; border-radius: 10px; padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        h2 { color: #1A5276; margin-bottom: 15px; }
+        input { width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #ddd; border-radius: 5px; }
+        button { background: #1A5276; color: white; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; width: 100%; }
+        button:hover { background: #154360; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th { background: #1A5276; color: white; padding: 10px; text-align: left; }
+        td { padding: 10px; border-bottom: 1px solid #eee; }
+        tr:hover { background: #f9f9f9; }
+        .delete-btn { background: #e74c3c; padding: 5px 10px; width: auto; }
+        .success { color: green; margin-top: 10px; }
+        .error { color: red; margin-top: 10px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📚 Student Management System</h1>
+
+        <div class="card">
+            <h2>Add Student</h2>
+            <input type="text" id="name" placeholder="Student Name" />
+            <input type="number" id="age" placeholder="Age" />
+            <input type="text" id="course" placeholder="Course" />
+            <button onclick="addStudent()">Add Student</button>
+            <p id="add-msg"></p>
+        </div>
+
+        <div class="card">
+            <h2>All Students</h2>
+            <button onclick="loadStudents()" style="margin-bottom:15px">Refresh List</button>
+            <table id="students-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Name</th>
+                        <th>Age</th>
+                        <th>Course</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="students-body">
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        async function addStudent() {
+            const name = document.getElementById('name').value;
+            const age = document.getElementById('age').value;
+            const course = document.getElementById('course').value;
+            
+            if (!name || !age || !course) {
+                document.getElementById('add-msg').innerHTML = '<span class="error">Please fill all fields!</span>';
+                return;
+            }
+
+            const response = await fetch('/students', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name, age: parseInt(age), course })
+            });
+
+            if (response.ok) {
+                document.getElementById('add-msg').innerHTML = '<span class="success">✅ Student added!</span>';
+                document.getElementById('name').value = '';
+                document.getElementById('age').value = '';
+                document.getElementById('course').value = '';
+                loadStudents();
+            }
+        }
+
+        async function loadStudents() {
+            const response = await fetch('/students');
+            const students = await response.json();
+            const tbody = document.getElementById('students-body');
+            tbody.innerHTML = '';
+            students.forEach(s => {
+                tbody.innerHTML += `<tr>
+                    <td>${s.id}</td>
+                    <td>${s.name}</td>
+                    <td>${s.age}</td>
+                    <td>${s.course}</td>
+                    <td><button class="delete-btn" onclick="deleteStudent(${s.id})">Delete</button></td>
+                </tr>`;
+            });
+        }
+
+        async function deleteStudent(id) {
+            await fetch('/students/' + id, { method: 'DELETE' });
+            loadStudents();
+        }
+
+        loadStudents();
+    </script>
+</body>
+</html>
